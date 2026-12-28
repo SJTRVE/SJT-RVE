@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elliptische-krommenrekenmachine</title>
+<style>
+:root{color-scheme:light;--ink:#17212c;--muted:#526171;--line:#cbd2d9;--accent:#24577b;--light:#eef4f7;--paper:#fff}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#f4f6f7;color:var(--ink);font:15px/1.35 system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(1500px,100%);margin:auto;padding:16px 20px 10px}h1{font-size:clamp(22px,2.4vw,30px);line-height:1.15;margin:0 0 3px;letter-spacing:-.02em}h2{font-size:16px;margin:0 0 8px}p{margin:0 0 6px}header{margin-bottom:10px}.sub{color:var(--muted);font-size:13px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px;min-width:0}.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.chips{display:flex;gap:6px;flex-wrap:wrap}.choice,.mini,button{background:white;border:1px solid #aeb9c4;color:var(--ink);padding:7px 10px;border-radius:5px;cursor:pointer;font:600 13px/1.2 system-ui,sans-serif}.choice.active{background:var(--accent);border-color:var(--accent);color:white}.formula{font-family:Cambria,Georgia,serif;font-size:21px;font-style:italic;white-space:nowrap;margin-left:auto}.params{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px}.param{min-width:0}.param strong{display:block;font-size:13px;margin-bottom:2px}.num{font-family:Consolas,ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere;line-height:1.35}.custom{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:2px 0 9px}.custom input{width:100px;border:1px solid #aeb9c4;border-radius:5px;padding:6px 8px;font:14px Consolas,monospace}.custom-msg{font-size:13px;color:var(--muted)}.custom-msg.error-text{color:#8e251f}
+.workspace{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}.point,.result{border:1px solid var(--line);border-radius:7px;padding:11px;min-width:0;background:white;min-height:0}.pointhead{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px}.pointhead h3{margin:0;font:italic 24px Cambria,Georgia,serif}.field{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:5px;margin:5px 0}.field label,.result-coords label{font:italic 17px Cambria,Georgia,serif}.number{width:100%;height:34px;min-height:34px;border:1px solid #aeb9c4;border-radius:5px;padding:6px 8px;background:white;color:var(--ink);font:14px/1.35 Consolas,ui-monospace,monospace;resize:vertical;overflow-wrap:anywhere}.large .number{height:70px}.large #k{height:48px}.number:disabled{background:#edf0f2;color:#697783}.small{font-size:12px;color:var(--muted)}.pointtools{display:flex;gap:5px;flex-wrap:wrap;align-items:center}.mini:hover,button:hover{background:#e8eff3}.infty{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}.infty input{width:16px;height:16px;accent-color:var(--accent)}
+.scalar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:10px}.scalar label{font-weight:600}.scalar textarea{flex:1;min-width:140px}.operations{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.op{background:var(--accent);color:white;border-color:var(--accent);font:italic 20px Cambria,Georgia,serif;padding:7px 16px;min-width:66px}.op:hover{background:#194463}.result{border-left:4px solid var(--accent);background:var(--light)}.result-expression{font:italic 20px Cambria,Georgia,serif;margin:3px 0 7px;overflow-wrap:anywhere}.result-coords{display:grid;grid-template-columns:24px minmax(0,1fr);gap:5px;align-items:center}.result-coords div{padding:6px 8px;background:white;border:1px solid var(--line);border-radius:5px;min-height:34px}.result-tools{display:flex;gap:5px;flex-wrap:wrap;margin:9px 0 0}.result.error{border-left-color:#ac3029;background:#fff2f0}.error-text{color:#8e251f}.worked{border-top:1px solid var(--line);padding-top:6px;margin-top:7px;color:var(--muted);font-size:12px}.help,footer{color:var(--muted);font-size:12px;margin:6px 0}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid #8cc4e8;outline-offset:2px}button:disabled{cursor:default;opacity:.5}
+@media(max-width:850px){main{padding:12px}.workspace{grid-template-columns:1fr 1fr}.result{grid-column:1/-1}.formula{margin-left:0}.large .number{height:80px}}
+@media(max-width:520px){.workspace,.params{grid-template-columns:1fr}.result{grid-column:auto}.scalar textarea{flex-basis:100%}.op{min-width:56px;padding:7px 12px}.formula{font-size:18px}}
+@media print{body{background:white}main{padding:0}.panel{break-inside:avoid}.mini,.operations,.result-tools,.custom{display:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Elliptische-krommenrekenmachine</h1><p class="sub">Cryptografie · rekenen met punten op de Bitcoin-kromme</p></header>
+<section class="panel" aria-labelledby="parametersTitle">
+<h2 id="parametersTitle" hidden>Kromme en parameters</h2>
+<div class="top"><div class="chips" role="group" aria-label="Kies de kromme"><button class="choice active" id="smallPreset" aria-pressed="true">Modulo 11</button><button class="choice" id="customPreset" aria-pressed="false">Ander priemgetal</button><button class="choice" id="bigPreset" aria-pressed="false">Bitcoin (secp256k1)</button></div><div class="formula">y² ≡ x³ + 7 (mod p)</div></div>
+<form id="customForm" class="custom" hidden><label for="customP">Priemgetal p:</label><input id="customP" inputmode="numeric" value="13" autocomplete="off"/><button type="submit">Toepassen</button><span id="customMessage" class="custom-msg" role="status">5 t.e.m. 10 000, behalve 7.</span></form>
+<div class="params"><div class="param"><strong>Priemgetal <i>p</i></strong><div id="prime" class="num"></div></div><div class="param"><strong>Orde <i>n</i> van G</strong><div id="order" class="num"></div></div></div>
+</section>
+<section class="panel" aria-labelledby="calcTitle">
+<h2 id="calcTitle" hidden>Rekenmachine</h2>
+<div class="workspace">
+<div class="point"><div class="pointhead"><h3>P</h3><div class="pointtools"><button class="mini" id="resetP">G invullen</button><label class="infty"><input type="checkbox" id="pi">P<sub>∞</sub></label></div></div>
+<div class="field"><label for="px">x<sub>P</sub></label><textarea class="number" id="px" rows="2" spellcheck="false"></textarea></div>
+<div class="field"><label for="py">y<sub>P</sub></label><textarea class="number" id="py" rows="2" spellcheck="false"></textarea></div></div>
+<div class="point"><div class="pointhead"><h3>Q</h3><div class="pointtools"><button class="mini" id="resetQ">G invullen</button><label class="infty"><input type="checkbox" id="qi">P<sub>∞</sub></label></div></div>
+<div class="field"><label for="qx">x<sub>Q</sub></label><textarea class="number" id="qx" rows="2" spellcheck="false"></textarea></div>
+<div class="field"><label for="qy">y<sub>Q</sub></label><textarea class="number" id="qy" rows="2" spellcheck="false"></textarea></div></div>
+<section class="result" id="result" aria-live="polite">
+<h2>Resultaat</h2><p id="resultMessage">Kies een bewerking.</p><div id="resultExpression" class="result-expression" hidden></div>
+<div class="result-coords" id="coords" hidden><label>x<sub>R</sub></label><div class="num" id="rx"></div><label>y<sub>R</sub></label><div class="num" id="ry"></div></div>
+<div class="worked" id="work" hidden></div>
+<div class="result-tools"><button id="toP" disabled>Resultaat → P</button><button id="toQ" disabled>Resultaat → Q</button><button id="copy" disabled>Kopieer coördinaten</button><span id="copyStatus" class="small" role="status"></span></div>
+</section>
+</div>
+<div class="scalar"><label for="k">Geheel getal <i>k</i></label><textarea class="number" id="k" rows="2" spellcheck="false">3</textarea><button id="setN" class="mini">k = n</button><button id="setN1" class="mini">k = n + 1</button></div>
+<div class="operations" role="group" aria-label="Bewerkingen"><button class="op" data-op="add">P + Q</button><button class="op" data-op="double">2P</button><button class="op" data-op="neg">−P</button><button class="op" data-op="sub">P − Q</button><button class="op" data-op="mul">kP</button><button id="check">Op kromme?</button></div>
+</section>
+
+<p class="help">Alle gewone punten moeten aan de vergelijking van de gekozen kromme voldoen. Coördinaten worden modulo <i>p</i> herleid. Gebruik het vakje P<sub>∞</sub> voor het punt op oneindig. G is een gekozen punt van maximale orde; n is zijn orde.</p>
+<footer>Educatieve rekenmachine, niet bedoeld voor het genereren of bewaren van echte cryptografische sleutels. Alle berekeningen gebeuren lokaal in de browser met exacte gehele getallen.</footer>
+</main>
+<script id="math-core">
+"use strict";
+const MOD11={p:11n,n:12n,G:[4n,4n],name:"Modulo 11"};
+const BITCOIN={
+ p:2n**256n-2n**32n-977n,
+ n:0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n,
+ G:[0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798n,0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8n],
+ name:"Bitcoin"
+};
+const mod=(a,p)=>((a%p)+p)%p;
+function inv(a,p){
+ let r=p,s=mod(a,p),t=0n,u=1n;
+ while(s!==0n){const q=r/s;[r,s]=[s,r-q*s];[t,u]=[u,t-q*u];}
+ if(r!==1n)throw Error("Geen inverse modulo p.");
+ return mod(t,p);
+}
+function onCurve(P,p){return P===null||mod(P[1]*P[1]-P[0]*P[0]*P[0]-7n,p)===0n;}
+function neg(P,p){return P===null?null:[P[0],mod(-P[1],p)];}
+function add(A,B,p){
+ if(A===null)return B;
+ if(B===null)return A;
+ const [x,y]=A,[u,v]=B;
+ if(x===u&&mod(y+v,p)===0n)return null;
+ const l=x===u?mod(3n*x*x*inv(2n*y,p),p):mod((v-y)*inv(u-x,p),p);
+ const X=mod(l*l-x-u,p);
+ return [X,mod(l*(x-X)-y,p)];
+}
+function mul(k,P,p){
+ let count={bits:0,doubles:0,adds:0},R=null;
+ if(k<0n){k=-k;P=neg(P,p);}
+ if(k===0n||P===null)return {point:null,...count};
+ const bits=k.toString(2);count.bits=bits.length;
+ // Left-to-right double-and-add; initialize with the leading binary 1.
+ R=P;
+ for(const bit of bits.slice(1)){
+   R=add(R,R,p);count.doubles++;
+   if(bit==="1"){R=add(R,P,p);count.adds++;}
+ }
+ return {point:R,...count};
+}
+
+function isPrimeSmall(p){if(!Number.isInteger(p)||p<2)return false;for(let i=2;i*i<=p;i++)if(p%i===0)return false;return true;}
+function smallCurve(value){
+ const s=value.trim();if(!/^\d+$/.test(s))throw Error("Vul een priemgetal in.");
+ const p0=Number(s);if(p0>10000)throw Error("Kies een priemgetal tot en met 10 000.");
+ if([2,3,7].includes(p0))throw Error("p = 2, 3 of 7 geeft hier geen niet-singuliere elliptische kromme.");
+ if(!isPrimeSmall(p0))throw Error("Dit getal is geen priemgetal.");
+ if(p0===11)return {...MOD11,name:"Ander priemgetal"};
+ const p=BigInt(p0),roots=Array.from({length:p0},()=>[]),points=[];
+ for(let y=0;y<p0;y++)roots[(y*y)%p0].push(BigInt(y));
+ for(let x=0;x<p0;x++)for(const y of roots[(x*x*x+7)%p0])points.push([BigInt(x),y]);
+ const total=points.length+1,primes=[];let rem=total;
+ for(let d=2;d*d<=rem;d++)if(rem%d===0){primes.push(d);while(rem%d===0)rem/=d;}
+ if(rem>1)primes.push(rem);
+ let G=null,best=0;
+ for(const P of points){let ord=total;for(const f of primes)while(ord%f===0&&mul(BigInt(ord/f),P,p).point===null)ord/=f;
+  if(ord>best){G=P;best=ord;}if(best===total)break;
+ }
+ return {p,n:BigInt(best),G,name:"Ander priemgetal"};
+}
+
+function parseInteger(s){
+ const t=s.trim().replace(/\s+/g,"");
+ if(!/^[+-]?\d+$/.test(t))throw Error("Vul een geheel getal in (decimale notatie).");
+ if(t.length>2000)throw Error("Gebruik maximaal 2000 cijfers.");
+ return BigInt(t);
+}
+</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let curve=MOD11,last=null,hasResult=false;
+function togglePoint(which){const off=$(which+"i").checked;$(which+"x").disabled=off;$(which+"y").disabled=off;}
+function setPoint(which,P){
+ $(which+"i").checked=P===null;
+ $(which+"x").value=P===null?"":P[0].toString();
+ $(which+"y").value=P===null?"":P[1].toString();
+ togglePoint(which);
+}
+function readPoint(which){
+ if($(which+"i").checked)return null;
+ const p=curve.p;
+ const a=[mod(parseInteger($(which+"x").value),p),mod(parseInteger($(which+"y").value),p)];
+ if(!onCurve(a,p))throw Error("Punt "+which.toUpperCase()+" ligt niet op de gekozen kromme (y² − x³ ≢ 7 mod p).");
+ return a;
+}
+function clear(){
+ hasResult=false;last=null;
+ $("result").classList.remove("error");
+ $("resultMessage").classList.remove("error-text");
+ $("resultMessage").textContent="Kies een bewerking.";
+ $("resultExpression").hidden=true;$("coords").hidden=true;$("work").hidden=true;
+ $("toP").disabled=$("toQ").disabled=$("copy").disabled=true;
+ $("copyStatus").textContent="";
+}
+function select(c,mode=c===MOD11?"small":c===BITCOIN?"big":"custom"){
+ curve=c;
+ for(const [id,m] of [["smallPreset","small"],["bigPreset","big"],["customPreset","custom"]]){ $(id).classList.toggle("active",mode===m);$(id).setAttribute("aria-pressed",mode===m);}
+ $("customForm").hidden=mode!=="custom";
+ document.body.classList.toggle("large",c===BITCOIN);
+ $("prime").textContent=c.p.toString();$("order").textContent=c.n.toString();
+ setPoint("p",c.G);setPoint("q",add(c.G,c.G,c.p));$("k").value="3";clear();
+}
+function showResult(expression,R,details){
+ clear();hasResult=true;last=R;
+ $("resultMessage").textContent="";$("resultExpression").hidden=false;
+ $("resultExpression").textContent=expression+" = "+(R===null?"P∞":"R");
+ if(R!==null){$("coords").hidden=false;$("rx").textContent=R[0].toString();$("ry").textContent=R[1].toString();}
+ if(details){$("work").hidden=false;$("work").textContent=details;}
+ $("toP").disabled=$("toQ").disabled=$("copy").disabled=false;
+}
+function showError(message){clear();$("result").classList.add("error");$("resultMessage").classList.add("error-text");$("resultMessage").textContent=message;}
+function run(op){
+ try{
+ const P=readPoint("p"),p=curve.p;
+ if(op==="add")showResult("P + Q",add(P,readPoint("q"),p));
+ else if(op==="double")showResult("2P",add(P,P,p));
+ else if(op==="neg")showResult("−P",neg(P,p));
+ else if(op==="sub")showResult("P − Q",add(P,neg(readPoint("q"),p),p));
+ else if(op==="mul"){
+ const k=parseInteger($("k").value);
+ const t=mul(k,P,p);
+ let msg="Methode: verdubbelen en optellen. "+t.bits+" bits; "+t.doubles+" verdubbelingen en "+t.adds+" optellingen.";
+ if(k===0n||P===null)msg="De uitkomst is direct het punt op oneindig.";
+ showResult(k.toString()+" · P",t.point,msg);
+ }
+ }catch(e){showError(e.message);}
+}
+$("smallPreset").onclick=()=>select(MOD11);$("bigPreset").onclick=()=>select(BITCOIN);
+function applyCustom(){
+ const msg=$("customMessage");try{const c=smallCurve($("customP").value); select(c,"custom");msg.classList.remove("error-text");msg.textContent="5 t.e.m. 10 000, behalve 7.";}
+ catch(e){msg.classList.add("error-text");msg.textContent=e.message+" De vorige kromme blijft actief.";}
+}
+$("customPreset").onclick=()=>{ $("customForm").hidden=false;applyCustom();$("customP").focus();};
+$("customForm").onsubmit=e=>{e.preventDefault();applyCustom();};
+for(const q of ["p","q"]){$(q+"i").onchange=()=>togglePoint(q);}
+$("resetP").onclick=()=>setPoint("p",curve.G);$("resetQ").onclick=()=>setPoint("q",curve.G);
+$("setN").onclick=()=>$("k").value=curve.n.toString();$("setN1").onclick=()=>$("k").value=(curve.n+1n).toString();
+document.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>run(b.dataset.op));
+$("check").onclick=()=>{
+ const lines=[];
+ for(const q of ["p","q"]){
+  try{const R=readPoint(q);lines.push(q.toUpperCase()+": "+(R===null?"P∞ behoort tot de groep.":"y² − x³ ≡ 7 (mod p); ligt op de kromme."));}catch(e){lines.push(e.message);}
+ }
+ clear();$("resultMessage").textContent=lines.join(" ");};
+$("toP").onclick=()=>{if(hasResult)setPoint("p",last);};
+$("toQ").onclick=()=>{if(hasResult)setPoint("q",last);};
+$("copy").onclick=async()=>{
+ if(!hasResult)return;
+ const s=last===null?"P∞":"("+last[0].toString()+", "+last[1].toString()+")";
+ try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(s);else{const t=document.createElement("textarea");t.value=s;document.body.append(t);t.select();const ok=document.execCommand("copy");t.remove();if(!ok)throw Error();}$("copyStatus").textContent="Gekopieerd";}catch(e){$("copyStatus").textContent="Selecteer en kopieer de coördinaten handmatig.";}
+};
+select(MOD11);
+</script>
+</body></html>
